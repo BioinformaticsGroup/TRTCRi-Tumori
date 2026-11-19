@@ -10,7 +10,9 @@ import pandas as pd
 import torch
 from torch.nn import functional as F
 from transformers import EsmConfig, EsmForMaskedLM, EsmForSequenceClassification, EsmTokenizer
-from train_trtcri import TCRDataset, require_label_column, TCRForSequenceClassification, initialize_tcr_model, pool_sequence, compute_trainer_metrics, make_trainer
+from common import TCRDataset, require_label_column
+from modeling_tcr import TCRForSequenceClassification, initialize_tcr_model, pool_sequence
+from training_utils import compute_trainer_metrics, make_trainer
 
 def tiny_config():
     return EsmConfig(vocab_size=33, hidden_size=12, num_hidden_layers=1, num_attention_heads=3, intermediate_size=24, max_position_embeddings=64, pad_token_id=1, mask_token_id=32, token_dropout=False, hidden_dropout_prob=0.0, attention_probs_dropout_prob=0.0, num_labels=2)

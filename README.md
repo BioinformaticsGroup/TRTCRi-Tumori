@@ -6,75 +6,14 @@ This repository contains the training code for TRTCRi and Tumori.
 
 - `src/train_trtcri.py`: TRTCRi training with five-fold cross-validation.
 - `src/train_tumori.py`: Tumori training with a stratified train/validation split.
-- Both training scripts are self-contained: model architecture, data utilities, validation scoring and training configuration are embedded in each file. `src/` contains only these two training entry points.
+- `src/modeling_tcr.py`: the ESM-2 model, pooled/projected head and three shared-classifier dropout branches.
+- `src/training_utils.py`: training configuration, optimizer groups and validation-F1 checkpoint selection.
+- `src/common.py`: data loading, sequence construction, metrics and validation utilities.
+- `src/search_hyperparameters.py`: development-stage hyperparameter search.
 - `datasets/`: updated TRTCRi and Tumori training sets, 69 supplementary validation sample files, and a [dataset guide](datasets/README.md).
 - `examples/`: example data tables.
 
-Prediction entry points and the separate hyperparameter-search entry point have been removed from `src/`. The two retained scripts preserve the model architecture and training settings.
-
-## Model weights
-
-Model weights are not included in this code repository. Empty folders are provided for local model files:
-
-```text
-model_weights/
-  TRTCRi/
-  Tumori/
-```
-
-Download the trained weights from Zenodo:
-
-https://zenodo.org/records/17313087
-
-After downloading and extracting the weight files, place them under `model_weights/` with this structure:
-
-```text
-model_weights/
-  TRTCRi/
-    fold_1/
-      config.json
-      model.safetensors
-      special_tokens_map.json
-      tokenizer_config.json
-      vocab.txt
-    fold_2/
-      config.json
-      model.safetensors
-      special_tokens_map.json
-      tokenizer_config.json
-      vocab.txt
-    fold_3/
-      config.json
-      model.safetensors
-      special_tokens_map.json
-      tokenizer_config.json
-      vocab.txt
-    fold_4/
-      config.json
-      model.safetensors
-      special_tokens_map.json
-      tokenizer_config.json
-      vocab.txt
-    fold_5/
-      config.json
-      model.safetensors
-      special_tokens_map.json
-      tokenizer_config.json
-      vocab.txt
-  Tumori/
-    config.json
-    model.safetensors
-    tokenizer_config.json
-    special_tokens_map.json
-    vocab.txt
-```
-
-If you use the separately prepared folder `TRTCRi_Tumori_model_files`, copy its contents like this:
-
-```bash
-cp -r TRTCRi_Tumori_model_files/TRTCRi/* TRTCRi_Tumori/model_weights/TRTCRi/
-cp -r TRTCRi_Tumori_model_files/Tumori/* TRTCRi_Tumori/model_weights/Tumori/
-```
+Prediction entry points have been removed from `src/`. Training scripts and their required model and utility modules are retained.
 
 ## Environment
 
@@ -152,7 +91,7 @@ TRTCRi uses stratified sequence-record fivefold cross-validation; Tumori uses a 
 
 `--save_total_limit` defaults to 2 retained trainer checkpoints per fold, preserving the selected best checkpoint. Final model files are saved separately. GPU allocations are released between folds to avoid carrying unused models into the next fold.
 
-This layout change preserves the three shared-classifier dropout branches, pooled/projected head, differential learning rates and smoothed loss. It does not retrain or replace published weights, or regenerate performance numbers. Configure hyperparameters through the arguments on the two training scripts.
+The retained training modules preserve the three shared-classifier dropout branches, pooled/projected head, differential learning rates and smoothed loss. Configure hyperparameters through the training arguments.
 
 ## Offline verification
 
