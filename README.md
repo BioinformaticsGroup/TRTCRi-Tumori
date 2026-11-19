@@ -1,21 +1,16 @@
 # TRTCRi and Tumori
 
-This repository contains the training and inference code for TRTCRi and Tumori.
+This repository contains the training code for TRTCRi and Tumori.
 
 ## Contents
 
 - `src/train_trtcri.py`: TRTCRi training with five-fold cross-validation.
 - `src/train_tumori.py`: Tumori training with a stratified train/validation split.
-- `src/predict_trtcri.py`: TRTCRi inference for a single model directory or a `fold_1` to `fold_5` ensemble.
-- `src/predict_tumori.py`: Tumori inference and optional TopK weighted sample scoring when `reads_A` and `reads_B` are present.
-- `src/common.py`: shared data loading, sequence construction, metrics, and inference utilities.
-- `src/modeling_tcr.py`: ESM-2 with CLS/mean/max pooling, projection and three dropout branches sharing one classifier.
-- `src/training_utils.py`: differential encoder/head learning rates, label smoothing and validation-F1 checkpoint selection.
-- `src/search_hyperparameters.py`: development grid search on a fixed stratified 80:20 split, using fresh ESM-2 initialization for every trial.
+- Both training scripts are self-contained: model architecture, data utilities, validation scoring and training configuration are embedded in each file. `src/` contains only these two training entry points.
 - `datasets/`: updated TRTCRi and Tumori training sets, 69 supplementary validation sample files, and a [dataset guide](datasets/README.md).
-- `examples/`: example inputs for inference.
+- `examples/`: example data tables.
 
-Traditional machine-learning baselines, external model comparisons, intermediate result folders, and local model-weight files are not included in this code folder.
+Prediction entry points and the separate hyperparameter-search entry point have been removed from `src/`. The two retained scripts preserve the model architecture and training settings.
 
 ## Model weights
 
@@ -95,7 +90,7 @@ The supported Transformers API is version 4 (`>=4.45,<5`). Both models use a max
 
 ## Data format
 
-Training and inference tables must contain these TCR columns:
+Training tables must contain these TCR columns:
 
 ```text
 TRAV, CDR3a, TRAJ, TRBV, CDR3b, TRBJ
@@ -107,7 +102,7 @@ Training tables must also contain:
 Label
 ```
 
-Tumori sample-level scoring is computed only when the input also contains `reads_A` and `reads_B`.
+Read-support columns are not required for clonotype-level model training.
 
 ## Train
 
@@ -157,42 +152,7 @@ TRTCRi uses stratified sequence-record fivefold cross-validation; Tumori uses a 
 
 `--save_total_limit` defaults to 2 retained trainer checkpoints per fold, preserving the selected best checkpoint. Final model files are saved separately. GPU allocations are released between folds to avoid carrying unused models into the next fold.
 
-The optional search entry point requires explicit grids for encoder LR, head LR and dropout. Example values below illustrate use and do not reconstruct the manuscript's original search space:
-
-```bash
-python src/search_hyperparameters.py \
-  --encoder_learning_rates 1e-5 3e-5 \
-  --head_learning_rates 1e-4 3e-4 \
-  --classifier_dropouts 0.1 0.2 --fp16
-```
-
-It saves the fixed development split, all trial settings, validation F1 and the selected parameter combination. Pass the selected numeric settings to formal training; do not use a search-trial checkpoint as the base model. The development search is separate from fivefold evaluation and is not nested cross-validation.
-
-This code update implements the described head for future training. It does not retrain, replace or certify compatibility of the weights previously deposited on Zenodo, and it does not regenerate the paper's performance numbers. Newly trained checkpoints record `tcr_head_type`, branch probabilities and smoothing in `config.json`; repository inference scripts load that head explicitly. Legacy default-ESM classifiers remain supported when their config has no custom-head marker.
-
-## Predict
-
-Run TRTCRi:
-
-```bash
-python src/predict_trtcri.py \
-  --input_file examples/TRTCRi_test.xlsx \
-  --model_dir model_weights/TRTCRi \
-  --output_dir outputs/TRTCRi
-```
-
-Run Tumori:
-
-```bash
-python src/predict_tumori.py \
-  --input_file examples/melanoma-patients.csv \
-  --model_dir model_weights/Tumori \
-  --output_dir outputs/Tumori
-```
-
-All scripts preserve the original input columns and append model probability and prediction columns.
-
-Tumori scoring defaults to `K = max(1, ceil(0.05*N))`, with stable input-order tie breaking, weights `(reads_A + reads_B) / total_reads`, and `score = 1 - exp(-31.92*S)`. The selected weights are not renormalized, and the score is not rounded down. Each input file should already contain the final valid paired clonotypes for a single sample. Optional `--top_k`, `--top_fraction` and `--scale` overrides support explicitly configured analyses.
+This layout change preserves the three shared-classifier dropout branches, pooled/projected head, differential learning rates and smoothed loss. It does not retrain or replace published weights, or regenerate performance numbers. Configure hyperparameters through the arguments on the two training scripts.
 
 ## Offline verification
 
@@ -200,4 +160,4 @@ Tumori scoring defaults to `K = max(1, ceil(0.05*N))`, with stable input-order t
 python -m unittest discover -s tests -v
 ```
 
-Tests use tiny random ESM configurations on CPU and cover masked pooling, shared dropout logits, smoothed-loss gradients, optimizer groups, pretrained initialization, checkpoint save/load, legacy loading and fixed-parameter Top-5% scoring. They do not download the 650M checkpoint or estimate biological performance.
+Tests use tiny random ESM configurations on CPU and cover masked pooling, shared dropout logits, smoothed-loss gradients, optimizer groups, pretrained initialization and checkpoint save/load. They do not download the 650M checkpoint or estimate biological performance.
