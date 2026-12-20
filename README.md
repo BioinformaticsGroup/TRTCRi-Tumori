@@ -2,6 +2,8 @@
 
 This repository contains the training code for TRTCRi and Tumori.
 
+> **Figure 13 data review.** This branch contains processed inputs that reproduce the reported summary statistics using the supplied group labels. Read counts and group assignments require reconciliation with source records. See the [data notes](datasets/README.md#figure-13-data-review) before using these files.
+
 ## Contents
 
 - `src/train_trtcri.py`: TRTCRi training with five-fold cross-validation.
@@ -10,7 +12,7 @@ This repository contains the training code for TRTCRi and Tumori.
 - `src/training_utils.py`: training configuration, optimizer groups and validation-F1 checkpoint selection.
 - `src/common.py`: data loading, sequence construction, metrics and validation utilities.
 - `src/search_hyperparameters.py`: development-stage hyperparameter search.
-- `datasets/`: updated TRTCRi and Tumori training sets, 69 supplementary validation sample files, and a [dataset guide](datasets/README.md).
+- `datasets/`: updated TRTCRi and Tumori training sets, 77 provisional Figure 13 sample files under review, and a [dataset guide](datasets/README.md).
 - `examples/`: example data tables.
 
 Prediction entry points have been removed from `src/`. Training scripts and their required model and utility modules are retained.
